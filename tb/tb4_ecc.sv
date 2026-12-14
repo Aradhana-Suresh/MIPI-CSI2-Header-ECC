@@ -47,9 +47,9 @@ module tb4_ecc;
     $display("[TEST 1 - Clean] Out=0x%08x (Expected 0x%08x) | Valid=%0b | 1BitFix=%0b | Drop=%0b",
              hdr_out_o, EXPECTED_CAM1_HDR, hdr_valid_o, err_1bit_corrected_o, err_uncorrectable_drop_o);
 
-    // --- TEST 2: Flip Bit 14 in WordCount (0x0640 -> 0x4640) ---
+    // --- TEST 2: Flip Bit 14 in WordCount (0x0640 -> 0x4640)
     hdr_valid_i <= 1'b1;
-    hdr_in_i    <= GOLDEN_CAM0_HDR ^ (32'h1 << 14); // Inject 1-bit error!
+    hdr_in_i    <= GOLDEN_CAM0_HDR ^ (32'h1 << 14); // Inject 1-bit error
     @(posedge clk);
     hdr_valid_i <= 1'b0;
     @(posedge clk);
@@ -59,17 +59,26 @@ module tb4_ecc;
     $display("[TEST 2 - 1Bit ] Out=0x%08x (Expected 0x%08x) | Valid=%0b | 1BitFix=%0b | Drop=%0b",
              hdr_out_o, EXPECTED_CAM1_HDR, hdr_valid_o, err_1bit_corrected_o, err_uncorrectable_drop_o);
 
-    // --- TEST 3: Flip 2 Bits (Bit 14 AND Bit 15) -> Must Drop! ---
+    // --- TEST 3: Flip 2 Bits (Bit 14 AND Bit 15) -> Must Drop
     hdr_valid_i <= 1'b1;
-    hdr_in_i    <= GOLDEN_CAM0_HDR ^ (32'h3 << 14); // Inject 2-bit error!
+    hdr_in_i    <= GOLDEN_CAM0_HDR ^ (32'h3 << 14); // Inject 2-bit error
     @(posedge clk);
     hdr_valid_i <= 1'b0;
     @(posedge clk);
     $display("[TEST 3 - 2Bit ] Valid=%0b (Expected 0) | 1BitFix=%0b | Drop=%0b (Expected 1)",
              hdr_valid_o, err_1bit_corrected_o, err_uncorrectable_drop_o);
 
+  // --TEST 4: Flip Bit for ECC
+  hdr_valid_i <= 1'b1;
+  hdr_in_i    <= GOLDEN_CAM0_HDR ^ (32'h1 << 24); // Inject 1-bit error in ECC
+  @(posedge clk);
+  hdr_valid_i <= 1'b0;
+  @(posedge clk);
+  $display("TEST 4  ECC-bit error: Out = 0x%08x (Expected 0x%08x) | Valid=%0b | 1BitFix=%0b | Drop=%0b",
+           hdr_out_o, EXPECTED_CAM1_HDR, hdr_valid_o, err_1bit_corrected_o, err_uncorrectable_drop_o);
     #20 $finish;
-    // --TEST 4: Flip Bit for ECC
+    
+
   end
   
   initial begin

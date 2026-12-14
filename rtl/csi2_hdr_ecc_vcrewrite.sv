@@ -52,26 +52,10 @@ logic [23:0] repaired_data_24b;
 logic        is_1bit_err;
 logic        is_uncorr_err;
 
-// Instructions: - here from AI 
-  // 1. Start with default assignments:
-  //      `repaired_data_24b = rx_data_24b;`
-  //      `is_1bit_err       = 1'b0;`
-  //      `is_uncorr_err     = 1'b0;`
-  // 2. If `syndrome == 6'h00`:
-  //      Zero errors! Leave defaults as-is.
-  // 3. Else, check if `syndrome` matches any entry in `SYNDROME_TABLE[0..23]`:
-  //      - Loop `for (int i = 0; i < 24; i++)`:
-  //        If `syndrome == SYNDROME_TABLE[i]`, flip bit `i` of `repaired_data_24b`
-  //        (`repaired_data_24b[i] = ~rx_data_24b[i]`) and set `is_1bit_err = 1'b1`.
-  // 4. What if the 1-bit flip happened inside the ECC byte itself?
-  //      - If `syndrome` has ONLY ONE bit set (`6'h01, 6'h02, 6'h04, 6'h08, 6'h10, 6'h20`),
-  //        then `rx_data_24b` is already clean, and `is_1bit_err = 1'b1`.
-  // 5. If `syndrome != 0` and did NOT match Steps 3 or 4:
-  //      - Set `is_uncorr_err = 1'b1` (2+ bits flipped — uncorrectable!).
 
   always_comb begin
     repaired_data_24b = rx_data_24b; // copying received data to the working variable to see if any of the bits have flipped 
-    is_1bit_err = 1'b0; 
+    is_1bit_err = 1'b0;   //  default assignments
     is_uncorr_err = 1'b0; 
     if (syndrome != 6'h00)begin // 0 syndrome tells us that no errors or no bits have been flipped and we  
     for (int i =0; i< 24; i++) begin
@@ -82,9 +66,10 @@ logic        is_uncorr_err;
           is_1bit_err = 1'b1; 
         end
     end
-    if (syndrome == 6'h01 || syndrome== 6'h02|| syndrome== 6'h04 || syndrome== 6'h08 || syndrome== 6'h10 || syndrome== 6'h20)   
+    if (syndrome == 6'h01 || syndrome== 6'h02|| syndrome== 6'h04 || syndrome== 6'h08 || syndrome== 6'h10 || syndrome== 6'h20)  // 1-bit flip happened inside the ECC byte itself
     begin
-      is_1bit_err = 1'b1; 
+      is_1bit_err = 1'b1;   //  `rx_data_24b` is already clean, and `is_1bit_err = 1'b1`.
+
     end
      if (syndrome != 0 && is_1bit_err == 1'b0) begin
     
@@ -93,20 +78,10 @@ logic        is_uncorr_err;
   end
 
   end
-// Instructions: - here from AI
-  // On every rising edge of `clk` (or reset if `!rst_n`):
-  // 1. Build the new 24-bit header by keeping `repaired_data_24b[23:8]` (Word Count)
-  //    and `repaired_data_24b[5:0]` (Data Type), but replacing Bits [7:6] with
-  //    `PORT_VC_ID`:
-  //      `new_24b = {repaired_data_24b[23:8], PORT_VC_ID, repaired_data_24b[5:0]};`
-  // 2. Compute the new 6-bit ECC for `new_24b` using `calc_ecc(new_24b)`.
-  // 3. Drive `hdr_out_o <= {2'b00, calc_ecc(new_24b), new_24b}`.
-  // 4. Drive `hdr_valid_o <= hdr_valid_i && !is_uncorr_err` (so uncorrectable
-  //    headers are automatically blocked from entering the FIFO!).
-  // 5. Latch `err_1bit_corrected_o` and `err_uncorrectable_drop_o` when `hdr_valid_i` is high.
 
 logic [23:0] new_24b; 
-assign new_24b =  {repaired_data_24b[23:8], PORT_VC_ID, repaired_data_24b[5:0]};
+assign new_24b =  {repaired_data_24b[23:8], PORT_VC_ID, repaired_data_24b[5:0]};   // new 24-bit header by keeping `repaired_data_24b[23:8]` (Word Count), replacing VC with PORT_VC_ID and keeping repaired_data_24b[5:0] (Data Type)
+
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       hdr_valid_o              <= 1'b0;
